@@ -71,7 +71,7 @@ export const client = {
 		for (const name of entries.length ? entries : Object.keys(manifest)) {
 			// the manifest's names are normalized: `./src/main.ts` is `src/main.ts`
 			const entry = manifest[path.normalize(name)];
-			if (!entry) throw new Error(`"${name}" is not a client entry point.`);
+			if (!entry) throw new Error(`crumpet: "${name}" is not a client entry point.`);
 			for (const kind of ["styles", "preloads", "scripts"] as const)
 				for (const url of entry[kind]) tags[kind].add(url);
 		}
@@ -217,11 +217,11 @@ export type BuildOptions = {
 const publicFiles = async (dir?: string) => {
 	if (!dir) return [];
 	if (!(await fs.stat(dir).catch(() => undefined))?.isDirectory())
-		throw new Error(`The public folder "${dir}" doesn't exist.`);
+		throw new Error(`crumpet: the public folder "${dir}" doesn't exist.`);
 	const files = await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd: dir, dot: true }));
 	// Bun reads them in a route as a parameter and a wildcard
 	const pattern = files.find((file) => /[:*]/.test(file));
-	if (pattern) throw new Error(`The public file "${pattern}" can't be served: its name has ":" or "*".`);
+	if (pattern) throw new Error(`crumpet: the public file "${pattern}" can't be served: its name has ":" or "*".`);
 	return files;
 };
 
@@ -308,7 +308,7 @@ const guard = (handler: Handler, hostname?: string): Handler =>
 	function (req, server) {
 		return local(req, hostname)
 			? handler.call(this, req, server)
-			: new Response("The dev server only answers localhost, an IP address or the app's hostname.", {
+			: new Response("crumpet: the dev server only answers localhost, an IP address or the app's hostname.", {
 					status: 403,
 				});
 	};
@@ -331,7 +331,7 @@ const dev = async (options: BuildOptions) => {
 	const start = performance.now();
 	if (!process.execArgv.includes("--watch")) {
 		console.warn(
-			"Run the dev server with `bun --watch`, or server changes won't restart it.",
+			"crumpet: run the dev server with `bun --watch`, or server changes won't restart it.",
 		);
 	}
 	// Reloads the page when the dev server sends a message, and once it's back
