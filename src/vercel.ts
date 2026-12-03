@@ -181,7 +181,7 @@ export const vercel = async (options: VercelOptions = {}) => {
 	const { isr } = options;
 
 	if (!(await Bun.file("dist/server/app.js").exists()))
-		throw new Error("crumpet: `vercel()` needs `dist/`. Call `build()` first, without `development`.");
+		throw new Error("`vercel()` needs `dist/`. Call `build()` first, without `development`.");
 
 	const config: FunctionConfig = {
 		handler: "main.js",

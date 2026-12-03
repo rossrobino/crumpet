@@ -341,7 +341,7 @@ describe("build", () => {
 		const broken = await fixture({ "public/:id": "x" });
 		const { code, stderr } = await run(["bun", "build.ts"], broken);
 		expect(code).not.toBe(0);
-		expect(stderr).toContain(`the public file ":id" can't be served`);
+		expect(stderr).toContain(`The public file ":id" can't be served`);
 	});
 
 	describe("production server", () => {
@@ -686,7 +686,7 @@ describe("development", () => {
 		app.proc.kill();
 		await app.proc.exited;
 		const stdout = await new Response(app.proc.stdout as ReadableStream).text();
-		expect(stdout).toContain(`crumpet dev  ${app.origin}/  ready in`);
+		expect(stdout).toContain(`dev  ${app.origin}/  ready in`);
 		expect(stdout).toContain("client rebuilt in");
 	});
 
@@ -695,7 +695,7 @@ describe("development", () => {
 		other.proc.kill();
 		await other.proc.exited;
 		expect(await new Response(other.proc.stderr as ReadableStream).text()).toContain(
-			"run the dev server with `bun --watch`",
+			"Run the dev server with `bun --watch`",
 		);
 	});
 });
