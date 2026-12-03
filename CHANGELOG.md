@@ -1,5 +1,11 @@
 # crumpet
 
+## 0.1.1
+
+### Patch Changes
+
+- baeb763: The dev server prints `dev` instead of `crumpet dev` when it starts.
+
 ## 0.1.0
 
 ### Minor Changes
