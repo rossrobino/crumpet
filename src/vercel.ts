@@ -11,8 +11,8 @@ import { styleText } from "node:util";
 type FunctionConfig = {
 	/** The file the function starts from. */
 	handler: string;
-	/** @default "bun1.x" */
-	runtime: "bun1.x" | (string & {});
+	/** @default "bun1.4.x" */
+	runtime: "bun1.4.x" | "bun1.x" | (string & {});
 	/** Memory in MB. */
 	memory?: number;
 	/** Longest run time in seconds. */
@@ -76,7 +76,8 @@ export type Route = {
 export type VercelOptions = {
 	/**
 	 * The function's configuration, on top of
-	 * `{ handler: "main.js", runtime: "bun1.x", supportsResponseStreaming: true }`.
+	 * `{ handler: "main.js", runtime: "bun1.4.x", supportsResponseStreaming: true }`.
+	 * `runtime: "bun1.x"` runs it on Vercel's older Bun, 1.3 today.
 	 */
 	config?: Partial<Omit<FunctionConfig, "handler">>;
 	/**
@@ -185,7 +186,7 @@ export const vercel = async (options: VercelOptions = {}) => {
 
 	const config: FunctionConfig = {
 		handler: "main.js",
-		runtime: "bun1.x",
+		runtime: "bun1.4.x",
 		supportsResponseStreaming: true,
 		...options.config,
 	};

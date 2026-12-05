@@ -123,9 +123,9 @@ await build({ development, server, client });
 await vercel({ isr: { expiration: 60 } });
 ```
 
-Options: `config` (the function's memory, duration and regions), `isr`, `images` and `trailingSlash`.
+Options: `config` (the function's runtime, memory, duration and regions), `isr`, `images` and `trailingSlash`.
 
-Vercel builds with its own Bun, 1.4.4 today, and runs the `bun1.x` function on an older one, 1.3.14 today, whatever `engines` says. crumpet's bundle works there, but the app's own code runs on that older Bun: on 1.3, for example, `Bun.sql` results have no `columns` and array parameters are sent as text. To try it locally:
+The function runs on Vercel's Bun 1.4 runtime, `bun1.4.x`. The runtime is set in the function's own config, so `bunVersion` in `vercel.json` and `engines` in `package.json` don't change it; set `config: { runtime: "bun1.x" }` to run on Vercel's older Bun, 1.3.14 today. crumpet's bundle works there, but the app's own code runs on that older Bun: on 1.3, for example, `Bun.sql` results have no `columns` and array parameters are sent as text. To try it locally:
 
 ```sh
 bunx bun@1.4.4 build.ts

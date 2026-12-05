@@ -370,7 +370,7 @@ describe("build output", () => {
 
 		expect(await json("functions/fn.func/.vc-config.json")).toStrictEqual({
 			handler: "main.js",
-			runtime: "bun1.x",
+			runtime: "bun1.4.x",
 			supportsResponseStreaming: true,
 		});
 	});
