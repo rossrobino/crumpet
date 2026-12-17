@@ -477,7 +477,10 @@ describe("client disconnect", () => {
 		seen: Promise<T>,
 		options?: { isr?: boolean },
 	) => {
-		using server = Bun.serve({ port: 0, ...onVercel(app, options) });
+		const { fetch: handler } = onVercel(app, options) as {
+			fetch(req: Request, server: Bun.Server<undefined>): Response | Promise<Response>;
+		};
+		using server = Bun.serve({ port: 0, fetch: handler });
 		const client = new AbortController();
 		setTimeout(() => client.abort(), 50);
 		await fetch(new URL("/?__pathname=page", server.url), {
