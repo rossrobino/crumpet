@@ -465,3 +465,67 @@ describe("build output", () => {
 		]);
 	});
 });
+
+describe("client disconnect", () => {
+	/**
+	 * Serves the app as Vercel's function does, with `X-Forwarded-Proto` so the
+	 * app gets a copied request, and disconnects the client after 50 ms. Returns
+	 * once `seen` settles, before the server stops, which would abort on its own.
+	 */
+	const disconnect = async <T>(
+		app: Bun.Serve.Options<undefined>,
+		seen: Promise<T>,
+		options?: { isr?: boolean },
+	) => {
+		using server = Bun.serve({ port: 0, ...onVercel(app, options) });
+		const client = new AbortController();
+		setTimeout(() => client.abort(), 50);
+		await fetch(new URL("/?__pathname=page", server.url), {
+			headers: { "X-Forwarded-Proto": "https" },
+			signal: client.signal,
+		})
+			.then((res) => res.text())
+			.catch(() => {});
+		return seen;
+	};
+
+	/** An app that answers only once the request's signal aborts, with the URL it was given. */
+	const waiting = () => {
+		const aborted = Promise.withResolvers<string>();
+		const app = {
+			fetch: (req: Request) =>
+				new Promise<Response>((resolve) =>
+					req.signal.addEventListener("abort", () => {
+						aborted.resolve(req.url);
+						resolve(new Response());
+					}),
+				),
+		};
+		return { app, aborted: aborted.promise };
+	};
+
+	test("aborts the copied request's signal", async () => {
+		const { app, aborted } = waiting();
+		expect(await disconnect(app, aborted)).toStartWith("https://");
+	});
+
+	test("aborts the copied request's signal with ISR", async () => {
+		const { app, aborted } = waiting();
+		expect(await disconnect(app, aborted, { isr: true })).toMatch(/^https:\/\/[^/]+\/page$/);
+	});
+
+	test("cancels a streamed body", async () => {
+		const cancelled = Promise.withResolvers<boolean>();
+		const app = {
+			fetch: () =>
+				new Response(
+					new ReadableStream({
+						// one chunk, then the stream stalls
+						start: (controller) => controller.enqueue(new TextEncoder().encode("a")),
+						cancel: () => cancelled.resolve(true),
+					}),
+				),
+		};
+		expect(await disconnect(app, cancelled.promise)).toBe(true);
+	});
+});
