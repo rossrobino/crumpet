@@ -75,6 +75,7 @@ console.log("entry a", shared);
 	"src/client/b.ts": `import { shared } from "../lib/shared.ts";
 
 console.log("entry b", shared);
+console.log("mode", process.env.NODE_ENV);
 `,
 	"src/client/a.css": ".a { color: red; }\n",
 	"src/client/main.css": `@font-face { font-family: "f"; src: url("./font.woff2"); }\nbody { margin: 0; }\n`,
@@ -269,6 +270,12 @@ describe("build", () => {
 		const js = await Bun.file(dist("client", built.entries["src/client/a.ts"]!.scripts[0]!)).text();
 		expect(js).not.toContain("sourceMappingURL");
 		expect(js.trim().split("\n")).toHaveLength(1);
+	});
+
+	test("builds the client for production, whatever NODE_ENV is", async () => {
+		// `bun test` runs with NODE_ENV=test
+		const js = await Bun.file(dist("client", built.entries["src/client/b.ts"]!.scripts[0]!)).text();
+		expect(js).toContain(`"mode","production"`);
 	});
 
 	test("a file used by the server and the CSS is written once", async () => {
@@ -483,6 +490,11 @@ describe("development", () => {
 
 	test("turns development mode on", async () => {
 		expect(await app.text("/development")).toBe("true");
+	});
+
+	test("builds the client for development", async () => {
+		const js = await app.text(scripts(await app.text("/head?e=./src/client/b.ts"))[0]!);
+		expect(js).toContain(`"mode", "development"`);
 	});
 
 	test("`client.head()` has every entry's tags and the reload script", async () => {

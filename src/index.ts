@@ -129,8 +129,18 @@ const fonts = (fontURL: (file: string) => string): BunPlugin => ({
 });
 
 /** The app's client options with crumpet's own on top. */
-const clientConfig = (client: BuildConfig, fontURL: (file: string) => string): BuildConfig => ({
+const clientConfig = (
+	client: BuildConfig,
+	fontURL: (file: string) => string,
+	development: boolean,
+): BuildConfig => ({
 	...client,
+	// the mode follows `build()`, not the `NODE_ENV` Bun would inline, which is
+	// "development" when it isn't set. The app's `define` wins.
+	define: {
+		"process.env.NODE_ENV": JSON.stringify(development ? "development" : "production"),
+		...client.define,
+	},
 	plugins: [fonts(fontURL), ...(client.plugins ?? [])],
 	naming: {
 		entry: "_immutable/[name]-[hash].[ext]",
@@ -345,7 +355,7 @@ const dev = async (options: BuildOptions) => {
 	// a font is served from its own file, like a file `client.url()` returns
 	const config: BuildConfig = {
 		sourcemap: "inline",
-		...clientConfig(options.client, client.url),
+		...clientConfig(options.client, client.url, true),
 		throw: false,
 	};
 	const [{ default: app }, first] = await Promise.all([
@@ -541,7 +551,7 @@ const bundle = async (options: BuildOptions) => {
 	const [clientResult, serverResult] = await Promise.all([
 		Bun.build({
 			minify: true,
-			...clientConfig(options.client, fontURL),
+			...clientConfig(options.client, fontURL, false),
 			outdir: "dist/client",
 			// a build that fails throws, with Bun's own errors
 			throw: true,
