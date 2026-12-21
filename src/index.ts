@@ -577,9 +577,16 @@ export const vercel = (options) => onVercel(app, options);
 				asset: "_immutable/[name]-[hash].[ext]",
 			},
 			publicPath: "/",
-			define: { __CRUMPET_BUNDLED__: "true" },
-			// folds `bundled` and drops dev-only code; names and lines stay readable
-			minify: { syntax: true },
+			define: {
+				__CRUMPET_BUNDLED__: "true",
+				// Bun would inline the build's `NODE_ENV`, "development" when it isn't set
+				"process.env.NODE_ENV": JSON.stringify("production"),
+			},
+			// a smaller file starts faster. Names are kept: libraries read them, as in
+			// `this.name = this.constructor.name`, and Bun ignores `keepNames` here
+			minify: { syntax: true, whitespace: true },
+			// errors point at the app's own files; Bun reads it only when one is thrown
+			sourcemap: "linked",
 		}),
 	]);
 	// a CSS entry point also writes an empty JavaScript file

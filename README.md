@@ -88,9 +88,12 @@ A build writes:
 dist/
   client/_immutable/   hashed scripts, styles and files
   client/              the public folder's files, as they are
-  server/app.js        the app, bundled
+  server/app.js        the app, bundled and minified
+  server/app.js.map    its source map, so errors point at the app's own files
   server/manifest.json which files each entry point needs
 ```
+
+The server bundle is always built for production: `process.env.NODE_ENV` is `"production"` in it, whatever `NODE_ENV` is. Its function and class names aren't shortened, since libraries read them.
 
 The production server sends everything in `_immutable/` with `Cache-Control: public, immutable, max-age=31536000`, and public files with `Cache-Control: public, max-age=0, must-revalidate`, as Vercel does, so browsers check them again on each use.
 

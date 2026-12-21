@@ -28,6 +28,8 @@ await vercel();
 import font from "../client/font.woff2";
 import note from "./note.md" with { type: "text" };
 
+class NamedError extends Error {}
+
 export default {
 	routes: {
 		"/own": new Response("own route"),
@@ -49,6 +51,11 @@ export default {
 		if (url.pathname === "/note") return new Response(note);
 		if (url.pathname === "/robots.txt") return new Response("the app's robots.txt");
 		if (url.pathname === "/development") return new Response(String(server.development));
+		if (url.pathname === "/mode") return new Response(process.env.NODE_ENV);
+		if (url.pathname === "/error") {
+			const error = new NamedError("oops");
+			return new Response(error.constructor.name + " " + error.stack);
+		}
 		if (url.pathname === "/this") return new Response(String((this as unknown) === server));
 		if (url.pathname === "/ws") return server.upgrade(req) ? undefined : new Response(null, { status: 400 });
 		return new Response("not found", { status: 404 });
@@ -278,6 +285,12 @@ describe("build", () => {
 		expect(js).toContain(`"mode","production"`);
 	});
 
+	test("minifies the server, with a source map next to it", async () => {
+		const js = await Bun.file(dist("server/app.js")).text();
+		expect(js).not.toMatch(/^[ \t]/m);
+		expect(await Bun.file(dist("server/app.js.map")).exists()).toBe(true);
+	});
+
 	test("a file used by the server and the CSS is written once", async () => {
 		const fonts = built.files.filter((file) => file.endsWith(".woff2"));
 		expect(fonts).toHaveLength(1);
@@ -357,6 +370,22 @@ describe("build", () => {
 		beforeAll(async () => {
 			// from another folder: the bundle finds its files by its own location
 			app = await serve(["bun", dist("server/app.js")], os.tmpdir());
+		});
+
+		test("runs the app in production mode, whatever NODE_ENV is", async () => {
+			// `bun test` runs with NODE_ENV=test, which this server gets too
+			expect(await app.text("/mode")).toBe("production");
+		});
+
+		test("errors keep their class name and point at the app's own file", async () => {
+			const line = (files["src/server/app.ts"] as string).split("\n").findIndex((l) => l.includes(`("oops")`)) + 1;
+			const text = await app.text("/error");
+			expect(text).toStartWith("NamedError ");
+			expect(text).toContain(`src/server/app.ts:${line}:`);
+		});
+
+		test("doesn't serve the server's source map", async () => {
+			expect((await app.get("/app.js.map")).status).toBe(404);
 		});
 
 		test("serves hashed files as immutable", async () => {
