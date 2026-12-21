@@ -561,7 +561,8 @@ describe("development", () => {
 	test("keeps a font the CSS uses a file, at the URL `client.url()` gives it", async () => {
 		const html = await app.text("/head?e=src/client/main.css");
 		const css = await app.text(styles(html)[0]!);
-		expect(css).not.toContain("data:");
+		// not every `data:`: from Bun 1.5 the CSS has an inline source map
+		expect(css).not.toMatch(/url\(["']?data:/);
 		const url = await app.text("/font");
 		expect(css).toContain(url);
 		expect(await (await app.get(url)).bytes()).toEqual(font);
